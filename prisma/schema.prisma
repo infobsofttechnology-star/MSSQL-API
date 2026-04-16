@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model MssqlConnection {
+  id        String   @id @default(cuid())
+  name      String
+  host      String
+  port      Int      @default(1433)
+  database  String
+  username  String
+  password  String
+  encrypt   Boolean  @default(true)
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  apiKeys      ApiKey[]
+  queryHistory QueryHistory[]
+}
+
+model ApiKey {
+  id           String           @id @default(cuid())
+  name         String
+  key          String           @unique
+  connectionId String
+  connection   MssqlConnection  @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  isActive     Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+}
+
+model RequestLog {
+  id           String   @id @default(cuid())
+  connectionId String
+  table        String
+  method       String
+  path         String
+  statusCode   Int?
+  duration     Int
+  requestIp    String?
+  createdAt    DateTime @default(now())
+}
+
+model Webhook {
+  id           String   @id @default(cuid())
+  name         String
+  url          String
+  events       String
+  connectionId String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model RateLimit {
+  id               String   @id @default(cuid())
+  name             String
+  endpointPattern  String
+  requestsPerMinute Int     @default(60)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model QueryHistory {
+  id           String   @id @default(uuid())
+  connectionId String?
+  query        String
+  resultCount  Int?
+  duration     Int?
+  status       String   @default("success")
+  createdAt    DateTime @default(now())
+
+  connection MssqlConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+}
